@@ -117,9 +117,7 @@ DIST_DIR="$here/pkgs"
 # Where to look up the source tree.
 #
 srcdir="$HOME/m68k-atari-mint-gcc"
-if test -d "$srcdir"; then
-	touch ".patched-${PACKAGENAME}${VERSION}"
-else
+if test ! -d "$srcdir/.git"; then
 	srcdir="$here/${PACKAGENAME}${VERSION}"
 fi
 
@@ -212,7 +210,7 @@ gmp-for-gcc.sh
 zstd-for-gcc.sh
 "
 
-if test ! -f ".patched-${PACKAGENAME}${VERSION}"; then
+if test ! -d "$srcdir/.git"; then
 	found=false
 	for f in "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}.tar.xz" \
 	         "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}.tar.bz2" \
@@ -243,7 +241,6 @@ if test ! -f ".patched-${PACKAGENAME}${VERSION}"; then
 	  fi
 	  cd "$BUILD_DIR"
 	done
-	touch ".patched-${PACKAGENAME}${VERSION}"
 else
 	for f in $PATCHES; do
 	  if ! test -f "$f"; then
