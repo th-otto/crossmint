@@ -4,7 +4,19 @@
 # This script is for building the binutils
 # for the cross-compiler
 #
-
+#
+# packages that might be needed:
+# bison
+# flex
+# libgmp-dev
+# libmpfr-dev
+# libmpc-dev
+# libisl-dev
+# libexpat-dev
+# libmpc-dev
+# ncurses-dev
+# libsource-highlight-dev
+#
 me="$0"
 
 unset CDPATH
@@ -63,6 +75,7 @@ PATCHES="\
 ALLPATCHES="$PATCHES \
         patches/binutils/binutils-m68k-segmentalign.patch \
         zstd-for-gcc.sh \
+        gmp-for-gcc.sh \
 "
 
 TAR=${TAR-tar}
@@ -94,17 +107,21 @@ case $host in
 	mingw* | msys*) LN_S="cp -p" ;;
 esac
 
-if test ! -f ".patched-${PACKAGENAME}${VERSION}"; then
-	for f in "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}.tar.xz" \
+if test ! -f "$srcdir/gas/config/te-mint.h"; then
+	for f in "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}-mint-src.tar.xz" \
+	         "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}.tar.xz" \
 	         "$ARCHIVES_DIR/${PACKAGENAME}${VERSION}.tar.bz2" \
+	         "${PACKAGENAME}${VERSION}-mint-src.tar.xz" \
 	         "${PACKAGENAME}${VERSION}.tar.xz" \
 	         "${PACKAGENAME}${VERSION}.tar.bz2"; do
 		if test -f "$f"; then $TAR xf "$f" || exit 1; fi
 	done
-	if test ! -d "$srcdir"; then
-		echo "$srcdir: no such directory" >&2
-		exit 1
-	fi
+fi
+if test ! -d "$srcdir"; then
+	echo "$srcdir: no such directory" >&2
+	exit 1
+fi
+if test ! -f "$srcdir/gas/config/te-mint.h"; then
 	for f in $PATCHES; do
 	  if test -f "$f"; then
 	    cd "$srcdir" && patch -p1 < "$BUILD_DIR/$f" || exit 1
@@ -114,7 +131,6 @@ if test ! -f ".patched-${PACKAGENAME}${VERSION}"; then
 	  fi
 	  cd "$BUILD_DIR"
 	done
-	touch ".patched-${PACKAGENAME}${VERSION}"
 fi
 
 if test ! -d "$srcdir"; then
@@ -249,8 +265,6 @@ case $host in
 		export PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR:${CROSSTOOL_DIR}/lib/pkgconfig"
 		SED_INPLACE="-i .orig"
 		with_gmp=--with-gmp=${CROSSTOOL_DIR}
-		# disable gdb for now, since it is not part of the binutils archive
-		build_gdb=false
 		;;
 	linux64)
 		CFLAGS_FOR_BUILD="$CFLAGS_FOR_BUILD"
@@ -265,6 +279,9 @@ case $host in
 		;;
 esac
 if test "$TARGET" != m68k-atari-mintelf; then
+	build_gdb=false
+fi
+if test ! -d "$srcdir/gdb"; then
 	build_gdb=false
 fi
 if ! $build_gdb; then
@@ -373,6 +390,12 @@ for INSTALL_DIR in ${INSTALL_DIRS}; do
     rm -f ${BUILD_LIBDIR#/}/bfd-plugins/libdep.so
     rm -f ${BUILD_LIBDIR#/}/bfd-plugins/*dep.dll
     rmdir ${BUILD_LIBDIR#/}/bfd-plugins 2>/dev/null || :
+	# some info files are not prefixed with the target name for some reason
+	for f in gprof as sframe-spec bfd binutils ldint ctf-spec ld gdb stabs annotate; do
+		if test -f ${PREFIX#/}/share/info/$f.info; then
+			mv ${PREFIX#/}/share/info/$f.info ${PREFIX#/}/share/info/${TARGET}-$f.info
+		fi
+	done
 	for f in ${PREFIX#/}/share/man/*/* ${PREFIX#/}/share/info/*; do
 		case $f in
 		*.gz) ;;
@@ -402,10 +425,14 @@ if test -f ${PREFIX#/}/bin/${TARGET}-gdb; then
 	fi
 	# this is empty currently
 	rmdir "${PREFIX#/}/include/sim" 2>/dev/null || true
-	gdb_version=`cat $srcdir/gdb/version.in`
-	gdb_version=${gdb_version//.DATE-git/}
-	gdb_version=$(echo ${gdb_version} | cut -d '.' -f 1-2)
-	${TAR} ${TAR_OPTS} -Jcf ${DIST_DIR}/gdb-${gdb_version}-${TARGET##*-}${VERSIONPATCH}-bin-${host}.tar.xz $gdb || exit 1
+	gdb_version=$(cat $srcdir/gdb/version.in | cut -d '.' -f 1-2)
+	if test $glibc_hack = false -a \( $host = linux32 -o $host = linux64 \); then
+		id=`lsb_release -i -s | tr '[[:upper:]]' '[[:lower:]]'`
+		release=`lsb_release -r -s`
+		${TAR} ${TAR_OPTS} -Jcf ${DIST_DIR}/gdb-${gdb_version}-${id}-${release}-${TARGET##*-}.tar.xz $gdb || exit 1
+	else
+		${TAR} ${TAR_OPTS} -Jcf ${DIST_DIR}/gdb-${gdb_version}-${TARGET##*-}${VERSIONPATCH}-bin-${host}.tar.xz $gdb || exit 1
+	fi
 	rm -rf $gdb
 fi
 

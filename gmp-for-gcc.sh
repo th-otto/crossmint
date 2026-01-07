@@ -4,7 +4,7 @@
 base_url='https://gcc.gnu.org/pub/gcc/infrastructure/'
 
 gmp="https://gmplib.org/download/gmp/gmp-6.3.0.tar.xz"
-mpfr="https://www.mpfr.org/mpfr-current/mpfr-4.2.1.tar.xz"
+mpfr="https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.1.tar.xz"
 mpc="https://ftp.gnu.org/gnu/mpc/mpc-1.3.1.tar.gz"
 isl="${base_url}/isl-0.18.tar.bz2"
 

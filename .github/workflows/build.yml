@@ -17,7 +17,7 @@ jobs:
         include:
           - project: binutils
             version: 2.45
-            source_archive: https://ftp.gnu.org/gnu/binutils/binutils-2.45.tar.xz
+            source_archive: https://tho-otto.de/snapshots/gdb/binutils-2.45-mint-src.tar.xz
           - project: gcc-12
             version: 12.4.0
             source_archive: https://ftp.gnu.org/gnu/gcc/gcc-12.4.0/gcc-12.4.0.tar.xz
